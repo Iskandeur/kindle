@@ -22,6 +22,21 @@ test("unset : retire une clé, idempotent sur une clé absente", () => {
   assert.deepEqual(out, { s: { b: 2 } });
 });
 
+test("set traverse un tableau par index existant et ne touche que la valeur visée", () => {
+  const input = { hooks: { Pre: [{ matcher: "A", hooks: [{ command: "old" }] }, { matcher: "B", hooks: [{ command: "keep" }] }] } };
+  const out = applyPatch(input, { set: { "hooks.Pre.0.hooks.0.command": "new" } }) as typeof input;
+  assert.equal(out.hooks.Pre[0].hooks[0].command, "new");
+  assert.equal(out.hooks.Pre[1].hooks[0].command, "keep", "le tableau voisin n'est plus écrasé par {}");
+  assert.equal(input.hooks.Pre[0].hooks[0].command, "old");
+});
+
+test("set sur un index de tableau absent ou non entier lève au lieu de créer", () => {
+  assert.throws(() => applyPatch({ a: [{ b: 1 }] }, { set: { "a.3.b": 2 } }), /index "3"/);
+  assert.throws(() => applyPatch({ a: [{ b: 1 }] }, { set: { "a.x.b": 2 } }), /index "x"/);
+  assert.throws(() => applyPatch({ a: [1] }, { set: { "a.5": 2 } }), /index "5"/);
+  assert.deepEqual(applyPatch({ a: [1, 2] }, { set: { "a.1": 9 } }), { a: [1, 9] });
+});
+
 test("chemin invalide ou dangereux : refusé", () => {
   assert.throws(() => applyPatch({}, { set: { "a..b": 1 } }), /invalide/);
   assert.throws(() => applyPatch({}, { set: { "__proto__.x": 1 } }), /refusé/);

@@ -40,16 +40,27 @@ function assertSafeKeys(keys: string[], path: string): void {
   }
 }
 
-/** Navigue jusqu'au parent du dernier segment, créant les objets manquants en route. Mute `root`. */
+/** Un segment qui désigne un index EXISTANT du tableau `arr`, sinon lève. */
+function assertIndex(arr: unknown[], k: string): void {
+  if (!/^\d+$/.test(k) || Number(k) >= arr.length) throw new Error(`json-patch: index "${k}" absent du tableau`);
+}
+
+/**
+ * Navigue jusqu'au parent du dernier segment, créant les objets manquants en route. Mute `root`.
+ * Un tableau se traverse par index EXISTANT (`"hooks.PreToolUse.4.hooks.0.command"`) : auparavant il était
+ * remplacé par `{}` en silence, ce qui effaçait tout le tableau. Un index absent ou non entier lève.
+ */
 function walkToParent(root: Record<string, unknown>, keys: string[]): Record<string, unknown> {
   let cur = root;
   for (const k of keys.slice(0, -1)) {
-    const next = cur[k];
-    if (typeof next !== "object" || next === null || Array.isArray(next)) {
+    if (Array.isArray(cur as unknown)) {
+      assertIndex(cur as unknown as unknown[], k);
+    } else if (typeof cur[k] !== "object" || cur[k] === null) {
       cur[k] = {};
     }
     cur = cur[k] as Record<string, unknown>;
   }
+  if (Array.isArray(cur as unknown)) assertIndex(cur as unknown as unknown[], keys[keys.length - 1]);
   return cur;
 }
 
