@@ -18,7 +18,7 @@ async function detenteur(chemin: string) {
 await prendreVerrou(process.argv[1], { attenteMaxMs: 5000, sondageMs: 20 });
 process.stdout.write("pris\\n");
 setInterval(() => {}, 1000);`;
-  const enfant = spawn(process.execPath, ["--input-type=module", "-e", code, chemin], { stdio: ["ignore", "pipe", "pipe"] });
+  const enfant = spawn(process.execPath, [...process.execArgv, "--input-type=module", "-e", code, chemin], { stdio: ["ignore", "pipe", "pipe"] });
   let sortie = "";
   let erreur = "";
   enfant.stderr.on("data", (d: Buffer) => { erreur += d.toString(); });
