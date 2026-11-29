@@ -160,10 +160,11 @@ anti-spam send guard. Take what serves you and ignore the rest. The modules are 
 French; the code is plain TypeScript.
 
 ```bash
-npm --prefix harness test   # ~780 tests, a few seconds to half a minute
+npm --prefix harness test   # ~800 tests, about half a minute
 ```
 
-`npm test` needs nothing installed. `npm run typecheck` needs `npm install` first (TypeScript is the
+`npm test` needs nothing installed and no network: it loads `test-support/no-network.mjs`, which
+makes any connection to a host other than 127.0.0.1 fail at once (tests use local fake servers). `npm run typecheck` needs `npm install` first (TypeScript is the
 only dev dependency).
 
 Once such a daemon runs, [`dashboard/`](dashboard/README.md) gives a live view of its state (jobs,

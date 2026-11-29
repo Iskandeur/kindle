@@ -80,6 +80,11 @@ la syntaxe stricte que Node accepte en mode *strip-only*). Tests via `node --tes
 cd harness && npm test
 ```
 
+`npm test` ne lit que `src/**/*.test.ts` et tourne hors réseau : il charge
+`test-support/no-network.mjs`, qui fait échouer toute connexion vers un autre hôte que 127.0.0.1.
+Un test qui a besoin d'un service le simule en local (`src/lib/fake-openai-server.ts`,
+`src/lib/fake-mcp-server.ts`) ou reçoit un `fetch` injecté.
+
 ## Origine
 
 Ces patterns viennent du corps d'un compagnon qui tourne en continu sur un VPS depuis
