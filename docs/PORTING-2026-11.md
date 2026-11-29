@@ -15,18 +15,18 @@ lors d'un prochain report, pas à être ouvertes depuis ici.
 
 | Source (dépôt d'origine) | Apport | Statut | Où |
 |---|---|---|---|
-| `3a48debcd`, `230b45183` (20-25/10) | `job-bornes.ts` : portée systemd par tour de job (MemoryHigh/Max, swap, CPUWeight, TasksMax), `oom_score_adj = 1000` sur le moteur d'un job, bilan mémoire au boot, filtre Bash des rendus lourds | **Porté**, rendu générique (la route du travail lourd vient de `HEAVY_WORK_ROUTE`) | PR `harness/job-bornes` |
-| `a92b04125` (03/11) | `json-patch.ts` : un `set` traverse un tableau par index existant au lieu de l'écraser par `{}` | **Porté** (la garde `__proto__` propre à Kindle est conservée) | PR `harness/json-patch-index` |
+| `3a48debcd`, `230b45183` (20-25/10) | `job-bornes.ts` : portée systemd par tour de job (MemoryHigh/Max, swap, CPUWeight, TasksMax), `oom_score_adj = 1000` sur le moteur d'un job, bilan mémoire au boot, filtre Bash des rendus lourds | **En PR**, rendu générique (la route du travail lourd vient de `HEAVY_WORK_ROUTE`) | PR #40, en relecture |
+| `a92b04125` (03/11) | `json-patch.ts` : un `set` traverse un tableau par index existant au lieu de l'écraser par `{}` | **En PR** (la garde `__proto__` propre à Kindle est conservée) | PR #41, en relecture |
 | `9e609fd4a` (05/11) | Échantillonneur de pression et garde mémoire | Déjà porté (Kindle #31) | `pression-sampler.ts`, `memoire-gate.ts` |
-| `20/10 – 28/10` | health-probe, file de jobs, quota partagé, drainage au rechargement, reprise après panne, env filtré, gardes Docker d'env | Déjà porté (Kindle #21 à #30) | voir `harness/README.md` |
+| `20/10 – 28/10` | health-probe, briques de jobs de fond (détection de blocage, atterrissage vérifié, ETA, attente), quota partagé, drainage au rechargement, reprise après panne, env filtré, gardes Docker d'env | Déjà porté (Kindle #21 à #30) | voir `harness/README.md` |
 
 ## À porter plus tard (générique, mais coûteux à détacher)
 
 | Source | Apport | Pourquoi pas encore |
 |---|---|---|
 | `d384c7098` → `aeabeb53e` (20/10-27/11) | `docker-bornes.ts` : refus de `docker run` sans `--memory`/`--memory-swap`/`--cpus` dans un job, plafond par conteneur, veilleur qui borne puis arrête les conteneurs d'un job fini | La garde Bash est générique ; le veilleur lit la table des jobs et une liste de conteneurs de prod codée en dur. À porter en deux temps : la garde seule, puis le veilleur avec une liste de prod en config |
-| `80a1f33e4` → `8f6f5bdd6` (20-26/10) | `job-detach.ts` : un job tourne dans sa propre unité systemd utilisateur, survit au redémarrage du daemon, le daemon neuf retrouve sa fin | 900 lignes liées au runner de jobs d'origine ; demande d'abord un runner de jobs dans Kindle |
-| `861344608` (21/10) | `test-isole.ts` : la suite de tests pose seule un répertoire d'état jetable, pour ne jamais ouvrir la base vivante | Utile dès que Kindle aura un daemon avec un état persistant ; trivial à adapter alors |
+| `80a1f33e4` → `8f6f5bdd6` (20-26/10) | `job-detach.ts` : un job tourne dans sa propre unité systemd utilisateur, survit au redémarrage du daemon, le daemon neuf retrouve sa fin | 900 lignes liées au runner de jobs d'origine ; Kindle a les briques des jobs de fond, pas encore de runner complet qui les lance |
+| `861344608` (21/10) | `test-isole.ts` : la suite de tests pose seule un répertoire d'état jetable, pour ne jamais ouvrir la base vivante | Les modules de Kindle sont testés sans état partagé ; l'outil sert à qui branche ces modules sur une base vivante, et s'adapte alors en quelques lignes |
 | `764f59dd7` (20/10) | `freeze-diag.ts` : photographier un daemon gelé (piles, PSI, processus) avant que le watchdog le tue | Générique ; dépend du watchdog d'origine. Bon candidat du prochain report |
 | `89d8baab4` (20/10) | `tmp-cleaner.ts` : nettoyeur de `/tmp` intégré au daemon | Générique et court ; à porter avec `disk-retention.ts` |
 | `417145a28` → `d24f0af00` (25/10-27/11) | `disk-retention.ts` : rétention des gros postes du disque, relevé quotidien par dossier | La moitié des postes sont des dossiers d'origine ; il faut une config de postes |
@@ -44,15 +44,15 @@ lors d'un prochain report, pas à être ouvertes depuis ici.
 
 ## Écarté (propre à l'humain d'origine)
 
-| Famille | Exemples | Pourquoi |
-|---|---|---|
-| Orchestration interne multi-agents | `ticketmaster*`, `rocher*`, `audit-*`, `fusion*`, `ferao-*`, `raksha*`, `mineurs-kaa`, `conseil`, `pouls`, `attention` | Le circuit de relecture et de fusion d'un compagnon précis (ses agents, ses règles, son board). Kindle a déjà sa version générique (`merge-gate.ts`, `approval-gate.ts`, docs `porte-de-fusion-et-approbations.md`) |
-| Board de tickets | `session-board*`, `bloc-demande`, `alvearium-*` | Alvearium est un projet public à part, installé comme plugin ; ses correctifs vont dans son propre dépôt |
-| Ses services et projets | capteurs et modules nommés d'après ses projets, ses sites et ses sauvegardes | Aucun sens hors de sa machine |
-| Sa machine secondaire | `ouvrier*`, `homelab-*`, `calcul-distant` | Route vers une machine précise de son réseau |
-| Ses contacts et groupes | `tiers-contacts`, `groupe-tiers`, `vulga-groupe`, `wa-guard` (règles de groupes nommés) | Données personnelles ; le moteur générique de `wa-guard` est déjà dans Kindle |
-| Ses comptes et crédits | `api-credit`, `copilot-billing`, `ressources`, `b2b-*` | Abonnements et comptes d'une personne |
-| Rendus HTML de pages privées | `*-html.ts`, `atelier*`, `cockpit` | Pages de son tableau de bord |
+| Famille | Pourquoi |
+|---|---|
+| Orchestration interne multi-agents | Le circuit de relecture, de tri et de fusion d'un compagnon précis (ses agents, ses règles, ses audits). Kindle a déjà sa version générique (`merge-gate.ts`, `approval-gate.ts`, doc `porte-de-fusion-et-approbations.md`) |
+| Board de tickets | Alvearium est un projet public à part, installé comme plugin ; ses correctifs vont dans son propre dépôt |
+| Ses services et projets | Capteurs et modules nommés d'après ses projets, ses sites et ses sauvegardes : aucun sens hors de sa machine |
+| Sa machine secondaire | Route vers une machine précise de son réseau |
+| Ses contacts et groupes | Données personnelles ; le moteur générique de `wa-guard` est déjà dans Kindle |
+| Ses comptes et crédits | Abonnements et comptes d'une personne |
+| Pages privées | Rendus HTML de son tableau de bord |
 
 ## Prochain report
 
