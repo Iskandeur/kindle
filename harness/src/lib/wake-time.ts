@@ -3,30 +3,40 @@
  * Aucune I/O ici — tout est testable sans base ni horloge système (on passe `now` en paramètre).
  */
 
-const UNIT_MS: Record<string, number> = {
-  s: 1_000,
-  m: 60_000,
-  h: 3_600_000,
-  d: 86_400_000,
-};
+/** Les unités reconnues, par écriture exacte (insensible à la casse). Rien d'autre n'est accepté. */
+const UNIT_MS: Record<string, number> = {};
+for (const [ms, mots] of [
+  [1_000, ["s", "sec", "secs", "seconde", "secondes", "second", "seconds"]],
+  [60_000, ["m", "min", "mins", "minute", "minutes"]],
+  [3_600_000, ["h", "hr", "hrs", "heure", "heures", "hour", "hours"]],
+  [86_400_000, ["d", "j", "jour", "jours", "day", "days"]],
+] as const) {
+  for (const mot of mots) UNIT_MS[mot] = ms;
+}
 
 /**
  * Parse une durée humaine en millisecondes.
- * Accepte des combinaisons : "2h", "30m", "1d", "90s", "1h30m".
+ * Accepte des combinaisons d'« entier + unité » : "2h", "30m", "1d", "90s", "1h30m", "1h 30m",
+ * et les unités en toutes lettres de `UNIT_MS` ("30min", "2 heures", "3 jours").
+ * Lève sur tout le reste : décimal ("1.5h"), signe ("-2h"), nombre orphelin ("2h30"), unité inconnue
+ * ("2 semaines", "500ms"), durée nulle ("0h") ou démesurée. Avant, ces entrées étaient lues de travers
+ * sans erreur ("1.5h" valait 5 h).
  */
 export function parseDuration(input: string): number {
-  // Chaque morceau est « entier + unité » (l'unité peut s'écrire en toutes lettres : "30min", "2 heures").
-  // Ce qui reste hors des morceaux doit être vide : sinon "1.5h" se lisait 5 h, "-2h" +2 h, "2h30" 2 h.
-  const re = /(\d+)\s*([smhd])[a-zé]*/gi;
+  const invalide = (): Error => new Error(`Durée invalide : "${input}" (ex: "2h", "30m", "1h30m" ; entiers seulement).`);
+  const morceau = /\s*(\d+)\s*([a-zé]+)/iy;
   let ms = 0;
-  let matched = false;
+  let pos = 0;
   let m: RegExpExecArray | null;
-  while ((m = re.exec(input)) !== null) {
-    matched = true;
-    ms += parseInt(m[1], 10) * UNIT_MS[m[2].toLowerCase()];
+  morceau.lastIndex = 0;
+  while ((m = morceau.exec(input)) !== null) {
+    const unite = UNIT_MS[m[2].toLowerCase()];
+    if (unite === undefined) throw invalide();
+    ms += Number(m[1]) * unite;
+    pos = morceau.lastIndex;
   }
-  const reste = input.replace(re, "").trim();
-  if (!matched || reste !== "") throw new Error(`Durée invalide : "${input}" (ex: "2h", "30m", "1h30m" ; entiers seulement).`);
+  if (pos === 0 || input.slice(pos).trim() !== "") throw invalide();
+  if (!Number.isSafeInteger(ms) || ms <= 0) throw invalide();
   return ms;
 }
 
