@@ -15,15 +15,18 @@ const UNIT_MS: Record<string, number> = {
  * Accepte des combinaisons : "2h", "30m", "1d", "90s", "1h30m".
  */
 export function parseDuration(input: string): number {
-  const re = /(\d+)\s*([smhd])/g;
+  // Chaque morceau est « entier + unité » (l'unité peut s'écrire en toutes lettres : "30min", "2 heures").
+  // Ce qui reste hors des morceaux doit être vide : sinon "1.5h" se lisait 5 h, "-2h" +2 h, "2h30" 2 h.
+  const re = /(\d+)\s*([smhd])[a-zé]*/gi;
   let ms = 0;
   let matched = false;
   let m: RegExpExecArray | null;
   while ((m = re.exec(input)) !== null) {
     matched = true;
-    ms += parseInt(m[1], 10) * UNIT_MS[m[2]];
+    ms += parseInt(m[1], 10) * UNIT_MS[m[2].toLowerCase()];
   }
-  if (!matched) throw new Error(`Durée invalide : "${input}" (ex: "2h", "30m", "1h30m").`);
+  const reste = input.replace(re, "").trim();
+  if (!matched || reste !== "") throw new Error(`Durée invalide : "${input}" (ex: "2h", "30m", "1h30m" ; entiers seulement).`);
   return ms;
 }
 
