@@ -6,7 +6,7 @@
   "description": "Le corps optionnel de ton compagnon — daemon always-on, zéro dépendance (modules natifs Node >=22).",
   "engines": { "node": ">=22.13" },
   "scripts": {
-    "test": "node --test",
+    "test": "node --test --import ./test-support/no-network.mjs \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
